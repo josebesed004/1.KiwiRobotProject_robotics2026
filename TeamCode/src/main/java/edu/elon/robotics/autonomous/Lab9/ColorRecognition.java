@@ -9,7 +9,6 @@ import edu.elon.robotics.JoseTools.DrivingInstruction;
 
 @Configurable
 @Autonomous(name="Color recognition", group = "Lab9")
-@TeleOp(name="Color recognition", group = "Lab9")
 public class ColorRecognition extends DrivingInstruction {
 
     public static int RED_ID = 1;

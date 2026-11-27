@@ -33,29 +33,33 @@ package edu.elon.robotics.teleop;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.hardware.dfrobot.HuskyLens;
-import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import edu.elon.robotics.JoseTools.DrivingInstruction;
 import edu.elon.robotics.autonomous.AutoCommon;
 import edu.elon.robotics.hardware.ControlledServo;
 import edu.elon.robotics.hardware.KiwiBot;
 
 @Configurable
 @TeleOp(name = "Drive Robot with Arm", group = "TeleOp")
-public class DriveWithArm extends AutoCommon {
+public class DriveWithArm extends DrivingInstruction {
 
     // declare a variable that will represent the robot hardware (i.e., the robot)
 
     // helper classes for controlling servos
     ControlledServo shoulder, elbow, gripper;
 
-    public static double blue_height = 0.0;
-    public static double red_height = 0.0;
+    public static double blue_height = 8;
+    public static double red_height = 24;
 
     public static double red_distance = 0.0;
 
     public static double blue_distance = 0.0;
+
+    public static double red_heading = 0.0;
+
+    public static double blue_heading = 0.0;
 
     public static int RED_ID = 1;
     public static int BLUE_ID = 2;
@@ -63,6 +67,10 @@ public class DriveWithArm extends AutoCommon {
     public static String Color = "";
 
     public static boolean IsRedOnRight = false;
+
+    public static double MoveSpeed = 0.0;
+
+
     @Override
     public void runOpMode() throws InterruptedException {
 
@@ -97,8 +105,6 @@ public class DriveWithArm extends AutoCommon {
             stickDriving();
             controlArm();
 
-            colorDetection();
-
             telemetry.addData("Detected Color", Color);
             telemetry.update();
         }
@@ -110,14 +116,14 @@ public class DriveWithArm extends AutoCommon {
     private boolean wasXPressed = false;
     private boolean wasYPressed = false;
 
-    private enum ArmMovement {PAUSED, MOVE_UP_THEN_DROP, MOVE_DOWN_FOR_PICKUP, GRAB, OPEN}
+    private enum ArmMovement {PAUSED, DELIVER_POSITION, PICK_UP_POSITION, GRAB, OPEN, DELIVER_BLOCK}
     private ArmMovement armMovement = ArmMovement.PAUSED;
     private ElapsedTime armTimer = new ElapsedTime();
 
-    private final double SHOULDER_UP = 0.87;
+    private final double SHOULDER_UP = 0.9;
     private final double SHOULDER_DOWN = 0.5;
-    private final double ELBOW_UP = 0.75;
-    private final double ELBOW_DOWN = 0.0;
+    private final double ELBOW_UP = 0.5;
+    private final double ELBOW_DOWN = 0.2;
     private final double GRIPPER_OPEN = 0.8;
     private final double GRIPPER_CLOSED = 0.45;
 
@@ -127,17 +133,49 @@ public class DriveWithArm extends AutoCommon {
 
     private final long UP_MOVE_TIME = 2000;  // 2 seconds
 
+    public double CalculateArmAngle(){
+        double ShoulderPosition = robot.servoShoulder.getPosition();
+        double slope = 90/(0.9-0.5);
+        double Theta = (ShoulderPosition - SHOULDER_DOWN) * slope;
+        return Theta;
+
+    }
+
+    public double CalculateArmHeight(){
+        double ArmAngle = CalculateArmAngle();
+
+        double ArmHeight = 18.5 + 14 * Math.sin(ArmAngle);
+        return ArmHeight;
+    }
+
+    public double CaclulateRequiredArmPos(double  BoxHeight){
+        double ReqHeight = BoxHeight + 5;
+        double ReqArmHeight =  ReqHeight - 18.5;
+
+        double ReqAngleRad = Math.asin(ReqArmHeight/14);
+        double ReqAngle = Math.toDegrees(ReqAngleRad);
+
+        double slope = 90/(0.9-0.5);
+
+        double ReqShoulderPos = ReqAngle/slope + SHOULDER_DOWN;
+
+        return ReqShoulderPos;
+
+
+    }
+
 
     public void LeftAutonomous() {
 
         double height = IsRedOnRight ? blue_height : red_height;
-        double distance = IsRedOnRight ? blue_distance : red_distance;;
+        double distance = IsRedOnRight ? blue_distance : red_distance;
+        double heading = IsRedOnRight ? blue_heading : red_heading;
 
-        driveDistance(0, -distance, 0.5);
+        driveHeading(-distance, heading, 0.3);
 
-        turnIMU(90,0.5);
+        turnIMU(90,0.3);
 
-        shoulder.setPosition(SHOULDER_UP);
+        shoulder.setPosition(CaclulateRequiredArmPos(height));
         elbow.setPosition(ELBOW_UP);
         shoulder.update();
         elbow.update();
@@ -147,21 +185,22 @@ public class DriveWithArm extends AutoCommon {
         gripper.update();
         sleep(500);
 
-        turnIMU(-90,0.5);
+        turnIMU(-90,0.3);
 
-        driveDistance(0, distance, 0.5);
+        driveHeading(distance, heading, 0.3);
     }
 
     public void RightAutonomous() {
 
         double height = IsRedOnRight ? red_height : blue_height;
         double distance = IsRedOnRight ? red_distance : blue_distance;
+        double heading = IsRedOnRight ? red_heading : blue_heading;
 
-        driveDistance(0, distance, 0.5);
+        driveHeading(distance, heading,0.3);
 
-        turnIMU(-90,0.5);
+        turnIMU(-90,0.3);
 
-        shoulder.setPosition(SHOULDER_UP);
+        shoulder.setPosition(CaclulateRequiredArmPos(height));
         elbow.setPosition(ELBOW_UP);
         shoulder.update();
         elbow.update();
@@ -171,20 +210,21 @@ public class DriveWithArm extends AutoCommon {
         gripper.update();
         sleep(500);
 
-        turnIMU(90,0.5);
+        turnIMU(90,0.3);
 
-        driveDistance(0, -distance, 0.5);
+        driveHeading(-distance, -heading, 0.3);
+
     }
 
     public void controlArm() {
         // what is the player asking us to do?
         if (gamepad1.a && !wasAPressed) {
-            armMovement = ArmMovement.MOVE_DOWN_FOR_PICKUP;
+            armMovement = ArmMovement.PICK_UP_POSITION;
         }
         wasAPressed = gamepad1.a;
 
         if (gamepad1.b && !wasBPressed) {
-            armMovement = ArmMovement.MOVE_UP_THEN_DROP;
+            armMovement = ArmMovement.DELIVER_POSITION;
             armTimer.reset();
         }
         wasBPressed = gamepad1.b;
@@ -200,43 +240,51 @@ public class DriveWithArm extends AutoCommon {
         wasYPressed = gamepad1.y;
 
         if (gamepad1.right_bumper && gamepad1.left_bumper) {
-            colorDetection();
-
-            if(Color.equals("RED")){
-                if (IsRedOnRight) RightAutonomous();
-                else  LeftAutonomous();
-            }
-
-            else if (Color.equals("BLUE")){
-                if (IsRedOnRight) LeftAutonomous();
-                else RightAutonomous();
-            }
+            armMovement = ArmMovement.DELIVER_BLOCK;
         }
 
         // perform the requested action (FSM)
         switch (armMovement) {
-            case MOVE_DOWN_FOR_PICKUP:
+            case PICK_UP_POSITION:
                 shoulder.setPosition(SHOULDER_DOWN);
                 elbow.setPosition(ELBOW_DOWN);
-                gripper.setPosition(GRIPPER_OPEN);
-                armMovement = ArmMovement.PAUSED;
                 break;
-            case MOVE_UP_THEN_DROP:
+            case DELIVER_POSITION:
                 shoulder.setPosition(SHOULDER_UP);
                 elbow.setPosition(ELBOW_UP);
-                // wait some time to allow arm to move before opening the gripper
-                if (armTimer.milliseconds() > UP_MOVE_TIME) {
-                    gripper.setPosition(GRIPPER_OPEN);
-                    armMovement = ArmMovement.PAUSED;
-                }
                 break;
+
             case GRAB:
                 gripper.setPosition(GRIPPER_CLOSED);
                 break;
             case OPEN:
                 gripper.setPosition(GRIPPER_OPEN);
                 break;
+            case DELIVER_BLOCK:
+
+                shoulder.setPosition(SHOULDER_DOWN);
+                elbow.setPosition(ELBOW_DOWN);
+
+                shoulder.update();
+                elbow.update();
+
+                sleep(400);
+
+                colorDetection();
+
+                if(Color.equals("RED")){
+                    if (IsRedOnRight) RightAutonomous();
+                    else  LeftAutonomous();
+                }
+
+                else if (Color.equals("BLUE")){
+                    if (IsRedOnRight) LeftAutonomous();
+                    else RightAutonomous();
+                }
+                break;
+
         }
+        armMovement = ArmMovement.PAUSED;
 
         // update all of the servo positions
         shoulder.update();
@@ -248,7 +296,7 @@ public class DriveWithArm extends AutoCommon {
      * This is used to adjust the driving speed of the robot.
      * 1.0 is full speed.
      */
-    private final double DRIVE_SPEED = 0.5;
+    private final double DRIVE_SPEED = 0.35;
 
     public void stickDriving() {
         /*
@@ -273,6 +321,7 @@ public class DriveWithArm extends AutoCommon {
     }
 
     private void colorDetection(){
+
         robot.huskyLens.blocks();
 
         Color = "UNKNOWN";
