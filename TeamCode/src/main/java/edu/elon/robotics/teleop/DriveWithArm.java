@@ -35,6 +35,7 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.hardware.dfrobot.HuskyLens;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.robotcore.util.Range;
 
 import edu.elon.robotics.JoseTools.DrivingInstruction;
 import edu.elon.robotics.autonomous.AutoCommon;
@@ -50,23 +51,23 @@ public class DriveWithArm extends DrivingInstruction {
     // helper classes for controlling servos
     ControlledServo shoulder, elbow, gripper;
 
-    public static double blue_height = 8;
-    public static double red_height = 24;
+    public static String blue_height = "low";
+    public static String red_height = "high";
 
-    public static double red_distance = 0.0;
+    public static double red_distance = 14;
 
-    public static double blue_distance = 0.0;
+    public static double blue_distance = 18;
 
-    public static double red_heading = 0.0;
+    public static double red_heading = 90;
 
-    public static double blue_heading = 0.0;
+    public static double blue_heading = -30.0;
 
     public static int RED_ID = 1;
     public static int BLUE_ID = 2;
 
     public static String Color = "";
 
-    public static boolean IsRedOnRight = false;
+    public static boolean IsRedOnRight = true;
 
     public static double MoveSpeed = 0.0;
 
@@ -120,10 +121,10 @@ public class DriveWithArm extends DrivingInstruction {
     private ArmMovement armMovement = ArmMovement.PAUSED;
     private ElapsedTime armTimer = new ElapsedTime();
 
-    private final double SHOULDER_UP = 0.9;
+    private final double SHOULDER_UP = 0.85;
     private final double SHOULDER_DOWN = 0.5;
     private final double ELBOW_UP = 0.5;
-    private final double ELBOW_DOWN = 0.2;
+    private final double ELBOW_DOWN = 0.5;
     private final double GRIPPER_OPEN = 0.8;
     private final double GRIPPER_CLOSED = 0.45;
 
@@ -135,7 +136,7 @@ public class DriveWithArm extends DrivingInstruction {
 
     public double CalculateArmAngle(){
         double ShoulderPosition = robot.servoShoulder.getPosition();
-        double slope = 90/(0.9-0.5);
+        double slope = 90/(0.87-0.5);
         double Theta = (ShoulderPosition - SHOULDER_DOWN) * slope;
         return Theta;
 
@@ -148,72 +149,89 @@ public class DriveWithArm extends DrivingInstruction {
         return ArmHeight;
     }
 
-    public double CaclulateRequiredArmPos(double  BoxHeight){
+    public double CaclulateRequiredArmPos(double BoxHeight){
         double ReqHeight = BoxHeight + 5;
-        double ReqArmHeight =  ReqHeight - 18.5;
+        double ReqArmHeight = ReqHeight - 18.5;
 
-        double ReqAngleRad = Math.asin(ReqArmHeight/14);
+        // Clip ratio between -1.0 and 1.0 so Math.asin never receives > 1.0 (which returned NaN!)
+        double ratio = Range.clip(ReqArmHeight / 14.0, -1.0, 1.0);
+        double ReqAngleRad = Math.asin(ratio);
         double ReqAngle = Math.toDegrees(ReqAngleRad);
 
-        double slope = 90/(0.9-0.5);
+        double slope = 90.0 / (SHOULDER_UP - SHOULDER_DOWN);
 
-        double ReqShoulderPos = ReqAngle/slope + SHOULDER_DOWN;
-
-        return ReqShoulderPos;
-
-
+        double ReqShoulderPos = (ReqAngle / slope) + SHOULDER_DOWN;
+        return Range.clip(ReqShoulderPos, SHOULDER_DOWN, SHOULDER_UP);
     }
 
-
     public void LeftAutonomous() {
-
-        double height = IsRedOnRight ? blue_height : red_height;
+        String height = IsRedOnRight ? blue_height : red_height;
         double distance = IsRedOnRight ? blue_distance : red_distance;
         double heading = IsRedOnRight ? blue_heading : red_heading;
 
-        driveHeading(-distance, heading, 0.3);
-
-        turnIMU(90,0.3);
-
-        shoulder.setPosition(CaclulateRequiredArmPos(height));
+        if ("high".equalsIgnoreCase(height)) {
+            shoulder.setPosition(SHOULDER_UP);
+        } else {
+            shoulder.setPosition(SHOULDER_DOWN);
+        }
         elbow.setPosition(ELBOW_UP);
         shoulder.update();
         elbow.update();
-        sleep(1500);
+        sleep(1000);
+
+        driveHeading(-distance, heading, 0.3);
+
+        turnIMU(-90, 0.3);
+        sleep(300);
 
         gripper.setPosition(GRIPPER_OPEN);
         gripper.update();
         sleep(500);
 
-        turnIMU(-90,0.3);
+        shoulder.setPosition(SHOULDER_DOWN);
+        elbow.setPosition(ELBOW_DOWN);
+        shoulder.update();
+        elbow.update();
+        sleep(500);
+
+        turnIMU(90, 0.3);
 
         driveHeading(distance, heading, 0.3);
     }
 
     public void RightAutonomous() {
-
-        double height = IsRedOnRight ? red_height : blue_height;
+        String height = IsRedOnRight ? red_height : blue_height;
         double distance = IsRedOnRight ? red_distance : blue_distance;
         double heading = IsRedOnRight ? red_heading : blue_heading;
 
-        driveHeading(distance, heading,0.3);
-
-        turnIMU(-90,0.3);
-
-        shoulder.setPosition(CaclulateRequiredArmPos(height));
+        if ("high".equalsIgnoreCase(height)) {
+            shoulder.setPosition(SHOULDER_UP);
+        } else {
+            shoulder.setPosition(SHOULDER_DOWN);
+        }
         elbow.setPosition(ELBOW_UP);
         shoulder.update();
         elbow.update();
-        sleep(1500);
+        sleep(1000);
+
+        driveHeading(distance, heading, 0.3);
+
+        turnIMU(90, 0.3);
+        sleep(300);
 
         gripper.setPosition(GRIPPER_OPEN);
         gripper.update();
         sleep(500);
 
-        turnIMU(90,0.3);
+        shoulder.setPosition(SHOULDER_DOWN);
+        elbow.setPosition(ELBOW_DOWN);
+        shoulder.update();
+        elbow.update();
+        sleep(500);
 
-        driveHeading(-distance, -heading, 0.3);
+        turnIMU(-90, 0.3);
 
+        driveHeading(-distance, heading, 0.3);
     }
 
     public void controlArm() {
