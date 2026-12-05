@@ -40,10 +40,8 @@ public class CompetitionJose extends LinearOpMode {
     public static double GRIPPER_MAX = 0.7;
     public static double GRIPPER_MIN = 0.4;
 
-    public final long UP_MOVE_TIME = 2000;
-
     // Driving speed
-    public static double DRIVE_SPEED = 0.5;
+    public static double DRIVE_SPEED = 0.35;
 
 
     // INITIALIZE ROBOT
@@ -125,15 +123,15 @@ public class CompetitionJose extends LinearOpMode {
         }
 
         if (gamepad1.left_bumper){
-            sleepTime = 25;
-            rotateDelta = 0.0025; //:3
+            sleepTime = 40;
+            rotateDelta = 0.005; //:3
             DRIVE_SPEED = 0.20;
         } else if (gamepad1.left_trigger_pressed) {
-            sleepTime = 5;
+            sleepTime = 20;
             rotateDelta = 0.01;
-            DRIVE_SPEED = 0.90;
+            DRIVE_SPEED = 0.99;
         } else {
-            sleepTime = 10;
+            sleepTime = 25;
             rotateDelta = 0.005;
             DRIVE_SPEED = 0.5;
         }
