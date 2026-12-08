@@ -115,8 +115,11 @@ public class DuckGameAutonomous extends DrivingInstruction {
                 switch (coneStrategy) {
                     case MULTI_SWEEP_RAM:
                         sweepConePass(TILE_CM /2.0);
+                        sleep(300);
                         sweepConePass(TILE_CM / 2.0);
+                        sleep(500);
                         sweepConePass(TILE_CM / 2.0);
+                        sleep(500);
                         sweepConePass(TILE_CM / 2.0);
                         break;
 
@@ -137,6 +140,7 @@ public class DuckGameAutonomous extends DrivingInstruction {
     protected void sweepConePass(double stepForwardCm) {
         shoulder.setPosition(SHOULDER_UP);
         shoulder.update();
+        print("Initiating Sweep");
         driveDistance(stepForwardCm, 0, Speed.MEDIUM.speed);
 
         // Turn +90° RIGHT so front plow faces cone
@@ -150,6 +154,7 @@ public class DuckGameAutonomous extends DrivingInstruction {
 
         // Turn -90° LEFT to face forward again
         turnIMU(-90, Speed.MEDIUM.speed);
+        print("Finished Sweep");
     }
 
     protected void driveUntilRam() {
