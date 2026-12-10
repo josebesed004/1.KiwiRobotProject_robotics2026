@@ -117,9 +117,9 @@ public class DuckGameAutonomous extends DrivingInstruction {
                         sweepConePass(TILE_CM /2.0);
                         sleep(300);
                         sweepConePass(TILE_CM / 2.0);
-                        sleep(500);
+                        sleep(300);
                         sweepConePass(TILE_CM / 2.0);
-                        sleep(500);
+                        sleep(300);
                         sweepConePass(TILE_CM / 2.0);
                         break;
 
@@ -141,19 +141,15 @@ public class DuckGameAutonomous extends DrivingInstruction {
         shoulder.setPosition(SHOULDER_UP);
         shoulder.update();
         print("Initiating Sweep");
-        driveDistance(stepForwardCm, 0, Speed.MEDIUM.speed);
+        driveDistance(0, -stepForwardCm, Speed.MEDIUM.speed);
 
-        // Turn +90° RIGHT so front plow faces cone
-        turnIMU(90, Speed.MEDIUM.speed);
-
+        
         // Drive forward to push cone off field (+10 pts)
         driveUntilPushedOrTarget(CONE_PUSH_DISTANCE_CM);
 
         // Back up away from field edge
         driveDistance(-CONE_PUSH_DISTANCE_CM, 0, Speed.MEDIUM.speed);
 
-        // Turn -90° LEFT to face forward again
-        turnIMU(-90, Speed.MEDIUM.speed);
         print("Finished Sweep");
     }
 
@@ -221,43 +217,51 @@ public class DuckGameAutonomous extends DrivingInstruction {
         // 1. Strafe Left 1 tile
         driveDistance(0, -TILE_CM, Speed.MEDIUM.speed);
 
+        driveIMU(1.5 * TILE_CM - RightDuckoffset, Speed.MEDIUM.speed);
         // 2. Move Forward 2 tiles using driveIMU to keep driving 100% straight!
-        driveIMU(2 * TILE_CM - RightDuckoffset, Speed.MEDIUM.speed);
+        //driveIMU(2 * TILE_CM - RightDuckoffset, Speed.MEDIUM.speed);
 
         // 3. Rotate -90° LEFT to face the perch on the left
-        turnIMU(-90, Speed.MEDIUM.speed);
+        //turnIMU(-90, Speed.MEDIUM.speed);
 
-        elbow.setPosition(ELBOW_UP);
-        elbow.update();
+        //elbow.setPosition(ELBOW_UP);
+        //elbow.update();
         sleep(300);
 
-        driveDistance(8,0,Speed.SLOW.speed);
+        //driveDistance(8,0,Speed.SLOW.speed);
         // 4. Open Claw
-        gripper.setPosition(GRIPPER_OPEN);
-        gripper.update();
-        sleep(300);
-        gripper.setPosition(GRIPPER_CLOSED);
-        gripper.update();
-        sleep(300);
+        //gripper.setPosition(GRIPPER_OPEN);
+        //gripper.update();
+        //sleep(300);
+        //gripper.setPosition(GRIPPER_CLOSED);
+        //gripper.update();
+        //sleep(300);
 
         // 5. Rotate +90° RIGHT to face forward again
-        turnIMU(90, Speed.MEDIUM.speed);
+        //turnIMU(90, Speed.MEDIUM.speed);
 
-        driveIMU(-0.5 * TILE_CM, Speed.MEDIUM.speed);
+        //driveIMU(-0.5 * TILE_CM, Speed.MEDIUM.speed);
+
+        turnIMU(90, Speed.MEDIUM.speed);
     }
 
     protected void LeftDuck(){
         turnIMU(LeftDuckAngle, 0.3);
         sleep(250);
 
-        // Use driveIMU so driving 200cm stays 100% straight without veering!
-        driveIMU(LeftDuckDistance, Speed.MEDIUM.speed);
-
         shoulder.setPosition(SHOULDER_UP);
         shoulder.update();
+
         elbow.setPosition(ELBOW_DOWN);
         elbow.update();
         sleep(500);
+
+        // Use driveIMU so driving 200cm stays 100% straight without veering!
+        driveIMU(LeftDuckDistance, Speed.MEDIUM.speed);
+
+        sleep(300);
+
+
 
         turnIMU(120 - LeftDuckAngle, Speed.MEDIUM.speed);
         sleep(250);
